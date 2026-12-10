@@ -5,29 +5,31 @@ import { createHttpError, escapeRegex } from "../utils/httpError.js";
 const PRIORITY_WEIGHT = { high: 3, medium: 2, low: 1 };
 
 /**
- * Computes overall task summary counts across all stored tasks.
+ * Computes global dashboard summary counts across all stored tasks.
  */
 async function buildSummaryStats() {
-  const allTasks = await Task.find()
-    .select("status dueDate")
-    .lean();
+  const allTasks = await Task.find().select("status dueDate").lean();
 
-  const now = new Date();
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+
   const total = allTasks.length;
-  const todo = allTasks.filter((t) => t.status === "todo").length;
+  const pendingOnly = allTasks.filter((t) => t.status === "pending").length;
   const inProgress = allTasks.filter((t) => t.status === "in_progress").length;
+  const pending = pendingOnly + inProgress;
   const completed = allTasks.filter((t) => t.status === "completed").length;
   const overdue = allTasks.filter(
     (t) =>
       t.status !== "completed" &&
       t.dueDate !== null &&
-      new Date(t.dueDate) < now
+      new Date(t.dueDate) < startOfToday
   ).length;
   const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0;
 
   return {
     total,
-    todo,
+    pending,
+    pendingOnly,
     inProgress,
     completed,
     overdue,
@@ -37,15 +39,22 @@ async function buildSummaryStats() {
 
 /**
  * GET /api/tasks
- * Lists tasks with optional filtering (status, priority, category, search)
- * and sorting (newest, dueDate, priority), plus global summary metrics.
+ * Lists tasks with filtering (status, priority, category, search by title)
+ * and sorting (newest, dueDate, priority), plus dashboard summary metrics.
  */
 export const listTasks = asyncHandler(async (req, res) => {
   const { status, priority, category, search, sort } = req.query;
   const filter = {};
 
   if (status && status !== "all") {
-    filter.status = status;
+    if (status === "overdue") {
+      const startOfToday = new Date();
+      startOfToday.setHours(0, 0, 0, 0);
+      filter.status = { $ne: "completed" };
+      filter.dueDate = { $lt: startOfToday };
+    } else {
+      filter.status = status;
+    }
   }
   if (priority && priority !== "all") {
     filter.priority = priority;
@@ -55,11 +64,7 @@ export const listTasks = asyncHandler(async (req, res) => {
   }
   if (search && search.trim()) {
     const pattern = new RegExp(escapeRegex(search.trim()), "i");
-    filter.$or = [
-      { title: pattern },
-      { description: pattern },
-      { category: pattern },
-    ];
+    filter.title = pattern;
   }
 
   let sortOrder = { createdAt: -1 };

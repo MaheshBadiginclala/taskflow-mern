@@ -1,20 +1,40 @@
 # TaskFlow — Full-Stack Task & Workflow Manager (MERN Stack)
 
 **TaskFlow** is a full-stack task management web application built with **MongoDB, Express.js, React.js, and Node.js (MERN)**.  
-It solves the everyday problem of scattered to-do lists and lost deadlines by giving individuals and small teams one fast workspace to create, prioritize, categorize, filter, and track tasks from **To Do** to **In Progress** to **Completed**.
+It solves the everyday problem of scattered to-do lists and missed deadlines by giving individuals one clean workspace with a KPI dashboard, modal task creation, list & board management, and fast search and filtering.
 
 ---
 
 ## Features & Functionality
 
-- **Full CRUD Task Management**: Create, view, edit, update status, and delete tasks persisted in MongoDB.
-- **List & Kanban Board Views**: Toggle between a detailed List View and a 3-column Board View (`To Do`, `In Progress`, `Completed`).
-- **Real-Time Workspace Analytics**: Live summary cards (Total Tasks, To Do, In Progress, Completed, Overdue count) and an animated completion progress bar.
-- **Search, Filtering & Sorting**: Search by title, description, or category; filter by status and priority; sort by newest, priority, or due date.
-- **Automated Status Lifecycle**: Marking a task `completed` automatically records `completedAt`; reopening it clears `completedAt`.
-- **Overdue Detection**: Automatically highlights active tasks whose due date has passed.
-- **Validation & Centralized Error Handling**: Client-side form validation plus Mongoose schema validation, ObjectId validation (`400`), missing-resource checks (`404`), and centralized Express error responses.
-- **Live Health Monitoring**: Header badge checks `/api/health` to confirm API responsiveness and MongoDB connectivity.
+### 1. Dashboard
+- Displays 4 live summary cards calculated from MongoDB:
+  - **Total Tasks**
+  - **Pending Tasks** (pending + in-progress breakdown)
+  - **Completed Tasks** (with completion rate)
+  - **Overdue Tasks** (active tasks past their due date)
+- Interactive quick-filtering by clicking any summary card and an overview table of tasks.
+
+### 2. Add Task
+- Clean modal form (`+ New Task` or `Add Task` in sidebar) with client-side and Mongoose schema validation for:
+  - **Task Title** (required)
+  - **Description**
+  - **Due Date**
+  - **Priority** (`Low`, `Medium`, `High`)
+  - **Status** (`Pending`, `In Progress`, `Completed`)
+
+### 3. Manage Tasks
+- Switch seamlessly between **List View** (table) and **Board View** (3 columns: `Pending`, `In Progress`, `Completed`).
+- Full task actions on every item:
+  - **View Task** (opens Task Details modal)
+  - **Edit Task** (update any field)
+  - **Delete Task** (with confirmation dialog)
+  - **Mark Task Completed** (one-click toggle that automatically records or clears `completedAt`)
+
+### 4. Search & Filter
+- **Search by Title** via the header or filter search bar.
+- **Filter by Pending**, **Filter by Completed**, **In Progress**, **Overdue**, or **All Tasks**.
+- **Filter by Priority** (`All`, `High`, `Medium`, `Low`) and **Sort** (`Newest`, `Due Date`, `Priority`).
 
 ---
 
@@ -23,13 +43,13 @@ It solves the everyday problem of scattered to-do lists and lost deadlines by gi
 ### Backend
 - **Node.js** & **Express.js** — REST API server and routing
 - **MongoDB** & **Mongoose** — Document database, schema validation, and compound indexing
-- **Helmet**, **CORS**, **Morgan**, **dotenv** — Security headers, cross-origin configuration, request logging, and environment config
-- **node:test** & **Supertest** — Automated API and database integration tests
+- **Helmet**, **CORS**, **Morgan**, **dotenv** — Security headers, CORS configuration, request logging, and environment config
+- **node:test** & **Supertest** — Automated API and MongoDB integration tests
 
 ### Frontend
 - **React 19** & **Vite** — Component-driven SPA with fast HMR and `/api` dev proxy
 - **Tailwind CSS 4** — Responsive utility-first styling
-- **Lucide React** — Crisp UI icons
+- **Lucide React** — Clean UI icons
 
 ---
 
@@ -82,14 +102,17 @@ D:\MERN_Assignment\
     ├── index.html
     ├── vite.config.js               # Vite config with /api proxy to localhost:5000
     └── src/
-        ├── App.jsx                  # Main layout, state management, filters & view switcher
+        ├── App.jsx                  # Sidebar layout, state management & view routing
         ├── api/client.js            # Centralized fetch API client
         ├── utils/formatters.js      # Date formatting and overdue helpers
         └── components/
+            ├── Sidebar.jsx
             ├── SummaryCards.jsx
+            ├── SearchFilterBar.jsx
             ├── TaskList.jsx
             ├── TaskBoard.jsx
             ├── TaskFormModal.jsx
+            ├── TaskDetailModal.jsx
             ├── StatusBadge.jsx
             ├── Modal.jsx
             └── ConfirmDialog.jsx
@@ -100,7 +123,7 @@ D:\MERN_Assignment\
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `GET` | `/api/health` | Check API status and MongoDB connection readiness |
-| `GET` | `/api/tasks` | List tasks (supports `status`, `priority`, `category`, `search`, `sort`) + summary metrics |
+| `GET` | `/api/tasks` | List tasks (supports `status`, `priority`, `search`, `sort`) + dashboard summary metrics |
 | `GET` | `/api/tasks/:id` | Fetch a single task by MongoDB ObjectId |
 | `POST` | `/api/tasks` | Create a new task |
 | `PATCH` | `/api/tasks/:id` | Update task fields or status (`completedAt` managed automatically) |
@@ -180,10 +203,10 @@ npm run build
 
 ## Screenshots
 
-### List View
-![TaskFlow List View](docs/screenshots/list-view.png)
+### Dashboard & List View
+![TaskFlow Dashboard List View](docs/screenshots/list-view.png)
 
-### Kanban Board View
+### Manage Tasks (Board View)
 ![TaskFlow Board View](docs/screenshots/board-view.png)
 
 ---
@@ -194,13 +217,13 @@ npm run build
 - **Automated Integration Tests (`server/tests/api.test.js`)**:
   - `GET /api/health` returns `200` and confirms MongoDB connectivity.
   - Input validation rejects short titles or invalid priority enums (`400`), malformed ObjectIds (`400`), and missing task IDs (`404`).
-  - Full `POST` → `GET` → `PATCH` → `DELETE` workflow verified against MongoDB (`taskflow_test`), including filtering and automatic `completedAt` set/clear behavior.
+  - Full `POST` → `GET` → `PATCH` → `DELETE` workflow verified against MongoDB (`taskflow_test`), including title search, priority/status filtering, overdue count, and automatic `completedAt` set/clear behavior.
 - **End-to-End Browser Verification**:
-  - Verified live UI rendering in both List View and Board View, task creation, page reload persistence from MongoDB, status updates, and task deletion with zero console or network errors.
+  - Verified live UI rendering across Dashboard, Add Task modal, Manage Tasks (List & Board views), View Details, Mark Completed, Delete, and Search & Filter controls with zero console or network errors.
 
 ### Known Limitations
 - **Single-Workspace Scope**: Authentication and multi-user accounts are intentionally omitted so evaluators can test all workflows immediately without sign-up friction.
-- **No Drag-and-Drop on Board View**: Tasks move between Board columns via the status dropdown rather than drag-and-drop.
+- **No Drag-and-Drop on Board View**: Tasks move between Board columns via the status dropdown or Mark Completed action rather than drag-and-drop.
 - **No Pagination**: All matching tasks load in one response; pagination would be added for large datasets (1,000+ tasks).
 
 ---
@@ -212,17 +235,17 @@ npm run build
 During development and code validation in VS Code, **Code0** is used to review, explain, debug, and verify key parts of the MERN stack:
 
 1. **Mongoose Schema & Validation Review (`server/src/models/Task.js`)**
-   - *How Code0 helped:* Used Code0 to review field constraints (`minlength`, `maxlength`, `enum`) and compound indexing (`status`, `priority`, `dueDate`).
+   - *How Code0 helped:* Used Code0 to review field constraints (`pending`, `in_progress`, `completed`, priority enums) and compound indexing (`status`, `priority`, `dueDate`).
    - *Independent verification:* Verified invalid payloads return HTTP `400` in `api.test.js` rather than crashing or storing malformed documents.
    - *Outcome:* Clean schema validation with clear user-facing error messages.
 
 2. **Controller Filtering & Error Handling (`server/src/controllers/taskController.js`, `server/src/middleware/errorHandler.js`)**
-   - *How Code0 helped:* Used Code0 to explain and inspect query filtering, regex escaping (`escapeRegex`), and `completedAt` lifecycle transitions.
-   - *Independent verification:* Tested search queries containing special characters and verified `completedAt` updates via API integration tests.
+   - *How Code0 helped:* Used Code0 to inspect title search escaping (`escapeRegex`), overdue summary calculation, and `completedAt` lifecycle transitions.
+   - *Independent verification:* Tested search queries containing special characters and verified `completedAt` and `overdue` counts via API integration tests.
    - *Outcome:* Safe filtering and predictable REST error payloads.
 
 3. **React Component State & Modal Forms (`client/src/App.jsx`, `client/src/components/TaskFormModal.jsx`)**
-   - *How Code0 helped:* Used Code0 to trace how React state changes trigger `fetch` calls to `/api/tasks` and refresh summary metrics.
+   - *How Code0 helped:* Used Code0 to trace how React state changes trigger `fetch` calls to `/api/tasks` and refresh Dashboard KPI cards.
    - *Independent verification:* Confirmed with ESLint (`npm run lint`) and live browser testing across List View and Board View.
    - *Outcome:* Zero lint errors and consistent UI-to-database synchronization.
 

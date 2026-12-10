@@ -24,9 +24,9 @@ const sampleTasks = [
     completedAt: new Date(),
   },
   {
-    title: "Build responsive React Task Board & List View",
+    title: "Build responsive React Dashboard & Task Table",
     description:
-      "Create interactive filter controls, status badges, and modal forms for creating and editing tasks.",
+      "Create summary cards for Total, Pending, Completed, and Overdue tasks with interactive views.",
     status: "in_progress",
     priority: "high",
     category: "Frontend",
@@ -42,13 +42,13 @@ const sampleTasks = [
     dueDate: daysFromNow(2),
   },
   {
-    title: "Document 3–5 Code0 VS Code Extension activities",
+    title: "Review Code0 VS Code Extension workflows",
     description:
-      "Review components, API routes, and test cases with Code0 and document findings in README.md.",
-    status: "todo",
+      "Inspect components, API routes, and test cases with Code0 and document findings in README.md.",
+    status: "pending",
     priority: "high",
     category: "Documentation",
-    dueDate: daysFromNow(2),
+    dueDate: daysFromNow(-2), // Intentionally overdue so Overdue Tasks card shows live tracking
   },
   {
     title: "Configure MongoDB indexes for fast filtering",
@@ -57,14 +57,14 @@ const sampleTasks = [
     status: "completed",
     priority: "medium",
     category: "Database",
-    dueDate: daysFromNow(-2),
+    dueDate: daysFromNow(-3),
     completedAt: daysFromNow(-1),
   },
   {
     title: "Prepare walkthrough notes for technical interview",
     description:
       "Review how React state updates trigger Express REST requests and persist in MongoDB.",
-    status: "todo",
+    status: "pending",
     priority: "low",
     category: "Interview Prep",
     dueDate: daysFromNow(4),

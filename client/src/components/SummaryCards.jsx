@@ -1,29 +1,34 @@
-import { CheckCircle2, Clock, ListTodo, Sparkles } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, ListTodo } from "lucide-react";
 
-function StatCard({ title, value, subtitle, icon, iconBg }) {
+function StatCard({ title, value, subtitle, icon, iconBg, onClick }) {
   const Icon = icon;
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-            {title}
-          </p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">{value}</p>
-          <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
-        </div>
-        <div className={`rounded-lg p-2.5 ${iconBg}`}>
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-2xs transition hover:border-violet-300 hover:shadow-sm"
+    >
+      <div className="flex items-start gap-3.5">
+        <div className={`rounded-xl p-2.5 ${iconBg}`}>
           <Icon className="h-5 w-5" />
         </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium text-slate-500">{title}</p>
+          <p className="mt-1 text-2xl font-bold text-slate-900">{value}</p>
+        </div>
       </div>
-    </div>
+      <p className="mt-3 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
+        {subtitle}
+      </p>
+    </button>
   );
 }
 
-export function SummaryCards({ summary }) {
+export function SummaryCards({ summary, onQuickFilter }) {
   const stats = summary || {
     total: 0,
-    todo: 0,
+    pending: 0,
+    pendingOnly: 0,
     inProgress: 0,
     completed: 0,
     overdue: 0,
@@ -31,61 +36,45 @@ export function SummaryCards({ summary }) {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Total Tasks"
-          value={stats.total}
-          subtitle={`${stats.completionRate}% overall completion`}
-          icon={ListTodo}
-          iconBg="bg-indigo-50 text-indigo-600"
-        />
-        <StatCard
-          title="To Do"
-          value={stats.todo}
-          subtitle={
-            stats.overdue > 0
-              ? `${stats.overdue} overdue task(s)`
-              : "Backlog ready to start"
-          }
-          icon={Clock}
-          iconBg={
-            stats.overdue > 0
-              ? "bg-rose-50 text-rose-600"
-              : "bg-slate-100 text-slate-600"
-          }
-        />
-        <StatCard
-          title="In Progress"
-          value={stats.inProgress}
-          subtitle="Currently active"
-          icon={Sparkles}
-          iconBg="bg-amber-50 text-amber-600"
-        />
-        <StatCard
-          title="Completed"
-          value={stats.completed}
-          subtitle="Finished & archived"
-          icon={CheckCircle2}
-          iconBg="bg-emerald-50 text-emerald-600"
-        />
-      </div>
-
-      {/* Progress bar */}
-      <div className="rounded-xl border border-slate-200 bg-white px-5 py-3.5 shadow-xs">
-        <div className="flex items-center justify-between text-xs font-medium text-slate-600">
-          <span>Workspace Progress</span>
-          <span className="font-semibold text-slate-900">
-            {stats.completionRate}% ({stats.completed} / {stats.total} completed)
-          </span>
-        </div>
-        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-          <div
-            className="h-full rounded-full bg-indigo-600 transition-all duration-300"
-            style={{ width: `${stats.completionRate}%` }}
-          />
-        </div>
-      </div>
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StatCard
+        title="Total Tasks"
+        value={stats.total}
+        subtitle="Across all statuses"
+        icon={ListTodo}
+        iconBg="bg-violet-50 text-violet-600"
+        onClick={() => onQuickFilter?.("all")}
+      />
+      <StatCard
+        title="Pending Tasks"
+        value={stats.pending}
+        subtitle={`${stats.pendingOnly} pending · ${stats.inProgress} in progress`}
+        icon={Clock}
+        iconBg="bg-sky-50 text-sky-600"
+        onClick={() => onQuickFilter?.("pending")}
+      />
+      <StatCard
+        title="Completed Tasks"
+        value={stats.completed}
+        subtitle={`${stats.completionRate}% completion rate`}
+        icon={CheckCircle2}
+        iconBg="bg-emerald-50 text-emerald-600"
+        onClick={() => onQuickFilter?.("completed")}
+      />
+      <StatCard
+        title="Overdue Tasks"
+        value={stats.overdue}
+        subtitle={
+          stats.overdue > 0 ? "Requires attention" : "No overdue tasks"
+        }
+        icon={AlertCircle}
+        iconBg={
+          stats.overdue > 0
+            ? "bg-rose-50 text-rose-600"
+            : "bg-amber-50 text-amber-600"
+        }
+        onClick={() => onQuickFilter?.("overdue")}
+      />
     </div>
   );
 }

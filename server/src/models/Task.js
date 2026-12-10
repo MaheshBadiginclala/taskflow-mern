@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-export const TASK_STATUSES = ["todo", "in_progress", "completed"];
+export const TASK_STATUSES = ["pending", "in_progress", "completed"];
 export const TASK_PRIORITIES = ["low", "medium", "high"];
 
 const taskSchema = new mongoose.Schema(
@@ -22,9 +22,9 @@ const taskSchema = new mongoose.Schema(
       type: String,
       enum: {
         values: TASK_STATUSES,
-        message: "Status must be todo, in_progress, or completed.",
+        message: "Status must be pending, in_progress, or completed.",
       },
-      default: "todo",
+      default: "pending",
     },
     priority: {
       type: String,

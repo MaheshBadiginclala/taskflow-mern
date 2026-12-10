@@ -35,64 +35,62 @@ describe("TaskFlow REST API & MongoDB Integration Tests", () => {
   });
 
   it("validates task input and rejects invalid IDs or missing records", async () => {
-    // Missing/too short title -> 400
     const badCreate = await request(app)
       .post("/api/tasks")
       .send({ title: "A", priority: "urgent" })
       .expect(400);
     assert.equal(badCreate.body.success, false);
 
-    // Invalid MongoDB ObjectId -> 400
     await request(app).get("/api/tasks/invalid-id-123").expect(400);
 
-    // Non-existent ObjectId -> 404
     const missingId = new mongoose.Types.ObjectId().toString();
     await request(app).get(`/api/tasks/${missingId}`).expect(404);
   });
 
-  it("creates, reads, updates, filters, and deletes tasks with completedAt lifecycle", async () => {
-    // Create task
+  it("creates, reads, updates, filters by title/status/priority, and tracks overdue & completedAt", async () => {
+    const pastDate = new Date();
+    pastDate.setDate(pastDate.getDate() - 2);
+
     const createRes = await request(app)
       .post("/api/tasks")
       .send({
         title: "Build Express API",
         description: "Set up CRUD routes with validation",
         priority: "high",
-        status: "todo",
-        category: "Backend",
+        status: "pending",
+        dueDate: pastDate.toISOString(),
       })
       .expect(201);
 
     const taskId = createRes.body.data._id;
     assert.equal(createRes.body.data.title, "Build Express API");
+    assert.equal(createRes.body.data.status, "pending");
     assert.equal(createRes.body.data.completedAt, null);
 
-    // Create second task
     await request(app)
       .post("/api/tasks")
       .send({
         title: "Style React dashboard",
         priority: "low",
         status: "in_progress",
-        category: "Frontend",
       })
       .expect(201);
 
-    // List & verify summary metrics
+    // List & verify summary metrics (including overdue)
     const listRes = await request(app).get("/api/tasks").expect(200);
     assert.equal(listRes.body.count, 2);
     assert.equal(listRes.body.summary.total, 2);
-    assert.equal(listRes.body.summary.todo, 1);
-    assert.equal(listRes.body.summary.inProgress, 1);
+    assert.equal(listRes.body.summary.pending, 2);
+    assert.equal(listRes.body.summary.overdue, 1);
 
-    // Filter by priority and search query
+    // Search by title + filter by priority & status
     const filteredRes = await request(app)
-      .get("/api/tasks?priority=high&search=Express")
+      .get("/api/tasks?status=pending&priority=high&search=Express")
       .expect(200);
     assert.equal(filteredRes.body.count, 1);
     assert.equal(filteredRes.body.data[0]._id, taskId);
 
-    // Complete task -> completedAt set automatically
+    // Mark completed -> completedAt set automatically
     const completedRes = await request(app)
       .patch(`/api/tasks/${taskId}`)
       .send({ status: "completed" })
@@ -100,10 +98,10 @@ describe("TaskFlow REST API & MongoDB Integration Tests", () => {
     assert.equal(completedRes.body.data.status, "completed");
     assert.ok(completedRes.body.data.completedAt);
 
-    // Reopen task -> completedAt cleared automatically
+    // Reopen to pending -> completedAt cleared automatically
     const reopenedRes = await request(app)
       .patch(`/api/tasks/${taskId}`)
-      .send({ status: "in_progress" })
+      .send({ status: "pending" })
       .expect(200);
     assert.equal(reopenedRes.body.data.completedAt, null);
 
